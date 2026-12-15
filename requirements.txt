@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic>=2,<3
+pydantic-settings>=2,<3
+sqlalchemy>=2.0,<2.1
+psycopg[binary]>=3,<4
+alembic
+httpx
+email-validator
+pytest
