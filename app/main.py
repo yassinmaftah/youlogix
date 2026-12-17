@@ -12,7 +12,7 @@ import app.core.models
 from app.core.handlers import register_exception_handlers
 from app.modules.senders.router import router as senders_router
 from app.modules.recipients.router import router as recipients_router
-
+from app.modules.zones.router import router as zones_router
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -29,7 +29,7 @@ register_exception_handlers(app)
 
 app.include_router(senders_router, prefix="/api/v1")
 app.include_router(recipients_router, prefix="/api/v1")
-
+app.include_router(zones_router, prefix="/api/v1")
 @app.get("/")
 def root() -> dict[str, str]:
     return {"message": "Welcome to YouLogiX API"}
