@@ -11,6 +11,8 @@ import app.core.models
 
 from app.core.handlers import register_exception_handlers
 from app.modules.senders.router import router as senders_router
+from app.modules.recipients.router import router as recipients_router
+
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -26,6 +28,7 @@ logging.basicConfig(
 register_exception_handlers(app)
 
 app.include_router(senders_router, prefix="/api/v1")
+app.include_router(recipients_router, prefix="/api/v1")
 
 @app.get("/")
 def root() -> dict[str, str]:
