@@ -56,3 +56,11 @@ def database_health(
     db.execute(text("SELECT 1"))
 
     return {"database": "connected"}
+
+
+# Optional local demonstration interface.
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+
+frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
+app.mount("/dashboard", StaticFiles(directory=frontend_dir, html=True), name="dashboard")
