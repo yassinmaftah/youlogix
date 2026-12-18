@@ -6,6 +6,8 @@ from app.core.exceptions import (
     NotFoundError,
     ConflictError,
     BusinessRuleError,
+    ExternalServiceError,
+    ExternalServiceTimeoutError,
 )
 
 
@@ -21,6 +23,8 @@ def register_exception_handlers(app: FastAPI) -> None:
             NotFoundError: 404,
             ConflictError: 409,
             BusinessRuleError: 400,
+            ExternalServiceError: 502,
+            ExternalServiceTimeoutError: 504,
         }
 
         return JSONResponse(

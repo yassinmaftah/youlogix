@@ -12,3 +12,10 @@ class ConflictError(AppError):
 
 class BusinessRuleError(AppError):
     pass
+
+class ExternalServiceError(AppError):
+    pass
+
+
+class ExternalServiceTimeoutError(AppError):
+    pass
