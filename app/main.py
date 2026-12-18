@@ -5,6 +5,18 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 
+import logging
+
+import app.core.models
+
+from app.core.handlers import register_exception_handlers
+from app.modules.senders.router import router as senders_router
+from app.modules.recipients.router import router as recipients_router
+from app.modules.zones.router import router as zones_router
+from app.modules.drivers.router import router as drivers_router
+from app.modules.parcels.router import router as parcels_router
+from app.modules.chatbot.router import router as chatbot_router
+
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -12,6 +24,19 @@ app = FastAPI(
     version="1.0.0"
 )
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+
+register_exception_handlers(app)
+
+app.include_router(senders_router, prefix="/api/v1")
+app.include_router(recipients_router, prefix="/api/v1")
+app.include_router(zones_router, prefix="/api/v1")
+app.include_router(drivers_router, prefix="/api/v1")
+app.include_router(parcels_router, prefix="/api/v1")
+app.include_router(chatbot_router, prefix="/api/v1")
 
 @app.get("/")
 def root() -> dict[str, str]:
