@@ -8,3 +8,5 @@ alembic
 httpx
 email-validator
 pytest
+PyJWT>=2.10,<3
+argon2-cffi>=25.1,<26
