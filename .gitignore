@@ -15,3 +15,7 @@ venv/
 .idea/
 
 *.log
+
+# Generated test artifacts
+htmlcov/
+reports/

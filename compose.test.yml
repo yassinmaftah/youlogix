@@ -1,0 +1,38 @@
+name: youlogix-test
+services:
+  test-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: youlogix_test
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: test_password
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test_user -d youlogix_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  tests:
+    build: .
+    depends_on:
+      test-db:
+        condition: service_healthy
+    environment:
+      TESTING: "1"
+      DATABASE_URL: postgresql+psycopg://test_user:test_password@test-db:5432/youlogix_test
+      JWT_SECRET_KEY: test-only-key-not-for-production-1234567890
+      JWT_ALGORITHM: HS256
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+      LLM_API_URL: http://invalid.test/v1/chat/completions
+      LLM_MODEL: test-model
+      LLM_API_KEY: ""
+    volumes:
+      - ./reports:/reports
+    command: >
+      python -m pytest --cov
+      --cov-config=.coveragerc
+      --cov-report=term-missing
+      --cov-report=html:/reports/htmlcov
+      --cov-report=xml:/reports/coverage.xml
+      --cov-fail-under=80

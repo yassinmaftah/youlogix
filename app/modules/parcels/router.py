@@ -2,6 +2,9 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 
+from app.modules.auth.dependencies import require_roles
+from app.modules.auth.enums import UserRole
+from app.modules.auth.model import User
 from app.modules.parcels.dependencies import get_parcel_service
 from app.modules.parcels.enums import ParcelPriority, ParcelStatus
 from app.modules.parcels.schemas import (
@@ -22,6 +25,17 @@ router = APIRouter(
 )
 
 
+manager_only = [
+    Depends(require_roles(UserRole.GESTIONNAIRE))
+]
+
+parcel_reader = require_roles(
+    UserRole.GESTIONNAIRE,
+    UserRole.CLIENT_EXPEDITEUR,
+    UserRole.LIVREUR,
+)
+
+
 @router.post(
     "",
     response_model=ParcelResponse,
@@ -29,10 +43,16 @@ router = APIRouter(
 )
 def create_parcel(
     data: ParcelCreate,
+    user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.CLIENT_EXPEDITEUR,
+        )
+    ),
     service: ParcelService = Depends(get_parcel_service),
 ) -> ParcelResponse:
 
-    return service.create(data)
+    return service.create(data, user)
 
 
 @router.get(
@@ -57,10 +77,12 @@ def get_parcels(
     driver_id: int | None = Query(None, gt=0),
     sender_id: int | None = Query(None, gt=0),
     recipient_id: int | None = Query(None, gt=0),
+    user: User = Depends(parcel_reader),
     service: ParcelService = Depends(get_parcel_service),
 ) -> PaginatedResponse[ParcelResponse]:
 
     return service.get_all(
+        user=user,
         page=page,
         size=size,
         search=search,
@@ -81,15 +103,17 @@ def get_parcels(
 )
 def get_parcel(
     parcel_id: int,
+    user: User = Depends(parcel_reader),
     service: ParcelService = Depends(get_parcel_service),
 ) -> ParcelResponse:
 
-    return service.get_by_id(parcel_id)
+    return service.get_by_id(parcel_id, user)
 
 
 @router.put(
     "/{parcel_id}",
     response_model=ParcelResponse,
+    dependencies=manager_only,
 )
 def update_parcel(
     parcel_id: int,
@@ -103,6 +127,7 @@ def update_parcel(
 @router.patch(
     "/{parcel_id}/assign",
     response_model=ParcelResponse,
+    dependencies=manager_only,
 )
 def assign_driver(
     parcel_id: int,
@@ -120,15 +145,21 @@ def assign_driver(
 def update_parcel_status(
     parcel_id: int,
     data: ParcelStatusUpdate,
+    user: User = Depends(
+        require_roles(
+                UserRole.GESTIONNAIRE,
+                UserRole.LIVREUR,
+            )
+        ),
     service: ParcelService = Depends(get_parcel_service),
 ) -> ParcelResponse:
 
-    return service.update_status(parcel_id, data)
-
+    return service.update_status(parcel_id, data, user)
 
 @router.get(
     "/{parcel_id}/history",
     response_model=list[StatusHistoryResponse],
+    dependencies=manager_only,
 )
 def get_parcel_history(
     parcel_id: int,
@@ -141,6 +172,7 @@ def get_parcel_history(
 @router.delete(
     "/{parcel_id}",
     status_code=204,
+    dependencies=manager_only,
 )
 def delete_parcel(
     parcel_id: int,

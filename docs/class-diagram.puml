@@ -69,6 +69,27 @@ class StatusHistory {
     + driver_id : int [0..1] <<FK>>
 }
 
+class User {
+    + id : int <<PK>>
+    + email : str <<UNIQUE>>
+    + password_hash : str
+    + role : UserRole
+    + is_active : bool
+    + created_at : datetime
+    + sender_id : int [0..1] <<FK, UNIQUE>>
+    + driver_id : int [0..1] <<FK, UNIQUE>>
+}
+
+enum UserRole {
+    GESTIONNAIRE
+    LIVREUR
+    CLIENT_EXPEDITEUR
+}
+
+User "0..1" -- "0..1" Sender : profile
+User "0..1" -- "0..1" Driver : profile
+User ..> UserRole
+
 enum ParcelStatus {
     CREATED
     COLLECTED

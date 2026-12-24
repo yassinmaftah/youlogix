@@ -133,9 +133,9 @@ The domain model contains six main entities:
 - Parcel
 - StatusHistory
 
-It also contains two enumerations: ParcelStatus and ParcelPriority.
+Part 2 adds User and UserRole. The parcel enumerations are ParcelStatus and ParcelPriority.
 
-![YouLogiX UML Class Diagram](docs/class-diagram.png)
+The original Part 1 diagram image is retained in the repository. The updated Part 2 diagram is in the editable PlantUML source below.
 
 The editable PlantUML source is available in `docs/class-diagram.puml`.
 
@@ -291,7 +291,7 @@ docker compose exec api alembic revision --autogenerate -m "describe changes"
 
 ## API Documentation
 
-The application exposes 32 HTTP endpoints, including logistics management, chatbot functionality and health checks.
+The application exposes logistics, authentication, public tracking, chatbot and health endpoints.
 
 ### Standard CRUD Endpoints
 
@@ -464,19 +464,17 @@ Pytest is included as a development dependency.
 - The chatbot cannot confirm real-time parcel locations or perform logistics operations.
 - Chatbot availability depends on the external inference server.
 - The current implementation is an educational backend prototype.
-- Authentication and role-based access control should be implemented before public production deployment.
+- Authentication and role-based access control are implemented; production deployment still requires HTTPS and operational hardening.
 - Additional automated testing and model evaluation are recommended.
 
 ## Future Improvements
 
-- JWT authentication and role-based authorization.
 - Database-connected AI tools for real-time parcel tracking.
 - Retrieval-Augmented Generation for company-specific support.
 - Automated notifications for shipment status changes.
 - Expanded unit and integration test coverage.
 - CI/CD pipelines.
 - Production monitoring and observability.
-- Web-based management dashboard.
 
 ## Author
 
@@ -487,3 +485,64 @@ AI Developer — YouCode
 GitHub: https://github.com/yassinmaftah
 
 Developed as an educational project for logistics management and applied artificial intelligence.
+
+## Part 2 — Authentication and authorization
+
+Generate a local JWT secret with `python3 -c 'import secrets; print(secrets.token_hex(32))'`
+and set it as `JWT_SECRET_KEY` in the untracked `.env` file. Keep HS256 and a
+short access token lifetime (default 30 minutes). Never publish tokens or secrets.
+
+After `docker compose up --build -d`, apply migrations with
+`docker compose exec api alembic upgrade head`.
+Create a manager interactively (only if no manager exists):
+
+```bash
+docker compose exec api python -m scripts.create_manager
+```
+
+- `POST /auth/register`: public sender registration.
+- `POST /auth/login`: JSON email/password, returns a bearer access token.
+- `GET /auth/me`: authenticated profile.
+- `POST /auth/drivers`: manager creates a login for an existing driver.
+- Manager: all logistics operations.
+- Driver: own assigned parcels and status updates.
+- Sender: create parcels for their linked profile and view their own parcels.
+- `GET /public/colis/{id}/statut`: public tracking, only status,
+  last status change timestamp and destination city.
+- `POST /api/v1/chatbot/chat`: public support chatbot.
+- Other API routes require authentication; database health is manager-only.
+  Swagger and the dashboard shell remain accessible for documentation/login.
+
+Use `Authorization: Bearer <access_token>`. Missing or invalid credentials
+return 401; insufficient roles or ownership return 403.
+The dashboard stores the token only in memory; refresh requires login again.
+For sender parcel creation, use the recipient and zone IDs supplied by the
+logistics manager.
+
+## Part 2 — Automated verification
+
+Run the entire suite once, without Swagger:
+
+```bash
+bash scripts/test_all.sh
+```
+
+The suite starts a separate PostgreSQL 16 database in a dedicated Compose
+project and runs Alembic migrations. Development records are not used or
+modified. The isolated test database is discarded after the run.
+
+Unit tests cover Argon2, JWT claims/signatures/expiration, mocked parcel
+services, transition rules and mappers. Integration tests cover authentication,
+role and ownership checks, CRUD, shipment lifecycle, filtering/pagination,
+public tracking and chatbot routing (the remote model is mocked).
+
+The suite fails if service-layer line coverage is below 80%.
+Generated reports:
+
+- `reports/coverage-terminal.txt`
+- `reports/htmlcov/index.html`
+- `reports/coverage.xml`
+
+Include the actual generated reports with the submission. The tests do not
+verify live availability of the remote LLM; that requires the configured
+model server or SSH tunnel.
