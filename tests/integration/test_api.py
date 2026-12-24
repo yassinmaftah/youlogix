@@ -69,6 +69,8 @@ def test_lifecycle_and_isolation(client):
         check(client.post("/auth/drivers", json=request, headers=sender_a), 403)
         check(client.post("/auth/drivers", json=request, headers=manager), 201)
         check(client.post("/auth/drivers", json=request, headers=manager), 409)
+        # A different email must not bypass the unique driver-account rule.
+        check(client.post("/auth/drivers", json={**request, "email": "duplicate-" + email}, headers=manager), 409)
         return driver, login(client, email)
     driver, dh = driver_account("driver@example.com")
     other, oh = driver_account("other@example.com")
