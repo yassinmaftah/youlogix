@@ -53,3 +53,14 @@ class UserResponse(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
+
+
+class DriverAccountRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr = Field(max_length=255)
+    password: SecretStr = Field(
+        min_length=12,
+        max_length=128,
+    )
+    driver_id: int = Field(gt=0)

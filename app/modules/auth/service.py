@@ -25,6 +25,11 @@ from app.modules.senders.model import Sender
 from app.modules.senders.repository import SenderRepository
 
 
+from app.core.exceptions import NotFoundError
+from app.modules.auth.schemas import DriverAccountRequest
+from app.modules.drivers.repository import DriverRepository
+
+
 logger = logging.getLogger(__name__)
 
 DUMMY_PASSWORD_HASH = hash_password("not-a-real-user-password")
@@ -36,10 +41,12 @@ class AuthService:
         self,
         repository: UserRepository,
         sender_repository: SenderRepository,
+        driver_repository: DriverRepository,
         db: Session,
     ):
         self.repository = repository
         self.sender_repository = sender_repository
+        self.driver_repository = driver_repository
         self.db = db
 
     def register(self, data: RegisterRequest) -> UserResponse:
@@ -135,4 +142,56 @@ class AuthService:
         return user
 
     def me(self, user: User) -> UserResponse:
+        return to_response(user)
+
+    def create_driver_account(
+        self,
+        data: DriverAccountRequest,
+    ) -> UserResponse:
+
+        email = str(data.email).lower()
+
+        driver = self.driver_repository.get_by_id(
+            data.driver_id
+        )
+
+        if driver is None:
+            raise NotFoundError("Driver not found")
+
+        if self.repository.get_by_email(email):
+            raise ConflictError("Email already registered")
+
+        if self.repository.get_by_driver_id(data.driver_id):
+            raise ConflictError(
+                "Driver already has an account"
+            )
+
+        user = User(
+            email=email,
+            password_hash=hash_password(
+                data.password.get_secret_value()
+            ),
+            role=UserRole.LIVREUR,
+            driver_id=data.driver_id,
+            is_active=True,
+        )
+
+        try:
+            self.repository.create(user)
+            self.db.commit()
+
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise ConflictError(
+                "Unable to create driver account"
+            ) from exc
+
+        self.db.refresh(user)
+
+        logger.info(
+            "Driver account created: user=%s, driver=%s",
+            user.id,
+            data.driver_id,
+        )
+
         return to_response(user)

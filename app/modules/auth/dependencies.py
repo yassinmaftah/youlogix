@@ -16,6 +16,9 @@ from typing import Callable
 
 from app.core.exceptions import ForbiddenError
 from app.modules.auth.enums import UserRole
+from app.modules.drivers.repository import DriverRepository
+from app.modules.drivers.dependencies import get_driver_repository
+
 
 bearer_scheme = HTTPBearer(
     auto_error=False,
@@ -30,10 +33,19 @@ def get_user_repository(
     return UserRepository(db)
 
 
+
+
+
+
 def get_auth_service(
-    repository: UserRepository = Depends(get_user_repository),
+    repository: UserRepository = Depends(
+        get_user_repository
+    ),
     sender_repository: SenderRepository = Depends(
         get_sender_repository
+    ),
+    driver_repository: DriverRepository = Depends(
+        get_driver_repository
     ),
     db: Session = Depends(get_db),
 ) -> AuthService:
@@ -41,8 +53,11 @@ def get_auth_service(
     return AuthService(
         repository=repository,
         sender_repository=sender_repository,
+        driver_repository=driver_repository,
         db=db,
     )
+
+
 
 
 def get_current_user(
