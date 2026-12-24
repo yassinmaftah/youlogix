@@ -12,7 +12,10 @@ from app.modules.auth.repository import UserRepository
 from app.modules.auth.service import AuthService
 from app.modules.senders.repository import SenderRepository
 from app.modules.senders.dependencies import get_sender_repository
+from typing import Callable
 
+from app.core.exceptions import ForbiddenError
+from app.modules.auth.enums import UserRole
 
 bearer_scheme = HTTPBearer(
     auto_error=False,
@@ -55,3 +58,18 @@ def get_current_user(
     return service.get_authenticated_user(
         credentials.credentials
     )
+
+def require_roles(
+    *allowed_roles: UserRole,
+) -> Callable[..., User]:
+
+    def role_checker(
+        user: User = Depends(get_current_user),
+    ) -> User:
+
+        if user.role not in allowed_roles:
+            raise ForbiddenError("Insufficient permissions")
+
+        return user
+
+    return role_checker
