@@ -19,3 +19,10 @@ class ExternalServiceError(AppError):
 
 class ExternalServiceTimeoutError(AppError):
     pass
+
+class UnauthorizedError(AppError):
+    pass
+
+
+class ForbiddenError(AppError):
+    pass
