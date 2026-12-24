@@ -1,0 +1,6 @@
+[run]
+include = */service.py
+
+[report]
+show_missing = True
+fail_under = 80

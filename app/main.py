@@ -11,7 +11,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.handlers import register_exception_handlers
 
-from app.modules.auth.dependencies import require_roles
+from app.modules.auth.dependencies import get_current_user, require_roles
 from app.modules.auth.enums import UserRole
 from app.modules.auth.router import router as auth_router
 from app.modules.senders.router import router as senders_router
@@ -20,6 +20,7 @@ from app.modules.zones.router import router as zones_router
 from app.modules.drivers.router import router as drivers_router
 from app.modules.parcels.router import router as parcels_router
 from app.modules.chatbot.router import router as chatbot_router
+from app.modules.public.router import router as public_router
 
 
 app = FastAPI(
@@ -75,20 +76,21 @@ app.include_router(
 
 # Authentication and public chatbot
 app.include_router(auth_router)
+app.include_router(public_router)
 app.include_router(chatbot_router, prefix="/api/v1")
 
 
-@app.get("/")
+@app.get("/", dependencies=[Depends(get_current_user)])
 def root() -> dict[str, str]:
     return {"message": "Welcome to YouLogiX API"}
 
 
-@app.get("/health")
+@app.get("/health", dependencies=[Depends(get_current_user)])
 def health() -> dict[str, str]:
     return {"status": "healthy"}
 
 
-@app.get("/health/db")
+@app.get("/health/db", dependencies=manager_only)
 def database_health(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:

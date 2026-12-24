@@ -8,3 +8,7 @@ __pycache__
 .vscode
 *.pyc
 *.log
+
+reports/
+htmlcov/
+.coverage
