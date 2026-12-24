@@ -40,14 +40,19 @@ parcel_reader = require_roles(
     "",
     response_model=ParcelResponse,
     status_code=201,
-    dependencies=manager_only,
 )
 def create_parcel(
     data: ParcelCreate,
+    user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.CLIENT_EXPEDITEUR,
+        )
+    ),
     service: ParcelService = Depends(get_parcel_service),
 ) -> ParcelResponse:
 
-    return service.create(data)
+    return service.create(data, user)
 
 
 @router.get(

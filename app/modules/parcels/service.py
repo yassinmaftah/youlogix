@@ -117,7 +117,24 @@ class ParcelService:
 
         self.history_repository.create(history)
 
-    def create(self, data: ParcelCreate) -> ParcelResponse:
+    def create(
+        self,
+        data: ParcelCreate,
+        user: User,
+    ) -> ParcelResponse:
+
+        if user.role == UserRole.CLIENT_EXPEDITEUR:
+
+            if (
+                user.sender_id is None
+                or data.sender_id != user.sender_id
+            ):
+                raise ForbiddenError(
+                    "You can only create parcels for yourself"
+                )
+
+        elif user.role != UserRole.GESTIONNAIRE:
+            raise ForbiddenError("Insufficient permissions")
 
         self._validate_relations(
             data.sender_id,
@@ -149,7 +166,11 @@ class ParcelService:
 
         self.db.refresh(parcel)
 
-        logger.info("Parcel created: %s", parcel.id)
+        logger.info(
+            "Parcel %s created by user %s",
+            parcel.id,
+            user.id,
+        )
 
         return to_response(parcel)
 
