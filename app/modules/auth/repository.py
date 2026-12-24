@@ -21,17 +21,6 @@ class UserRepository:
         query = select(User).where(User.email == email)
         return self.db.scalar(query)
 
-
-
-
-
-def get_by_driver_id(
-    self,
-    driver_id: int,
-) -> User | None:
-
-    query = select(User).where(
-        User.driver_id == driver_id
-    )
-
-    return self.db.scalar(query)
+    def get_by_driver_id(self, driver_id: int) -> User | None:
+        query = select(User).where(User.driver_id == driver_id)
+        return self.db.scalar(query)
