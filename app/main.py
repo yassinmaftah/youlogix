@@ -16,7 +16,7 @@ from app.modules.zones.router import router as zones_router
 from app.modules.drivers.router import router as drivers_router
 from app.modules.parcels.router import router as parcels_router
 from app.modules.chatbot.router import router as chatbot_router
-
+from app.modules.auth.router import router as auth_router
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -37,7 +37,7 @@ app.include_router(zones_router, prefix="/api/v1")
 app.include_router(drivers_router, prefix="/api/v1")
 app.include_router(parcels_router, prefix="/api/v1")
 app.include_router(chatbot_router, prefix="/api/v1")
-
+app.include_router(auth_router)
 @app.get("/")
 def root() -> dict[str, str]:
     return {"message": "Welcome to YouLogiX API"}
