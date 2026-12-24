@@ -349,12 +349,21 @@ class ParcelService:
         self,
         parcel_id: int,
         data: ParcelStatusUpdate,
+        user: User,
     ) -> ParcelResponse:
+
+        if user.role not in {
+            UserRole.GESTIONNAIRE,
+            UserRole.LIVREUR,
+        }:
+            raise ForbiddenError("Insufficient permissions")
 
         parcel = self._get_parcel(
             parcel_id,
             for_update=True,
         )
+
+        self._ensure_access(parcel, user)
 
         old_status = parcel.status
         new_status = data.status
@@ -400,13 +409,15 @@ class ParcelService:
         self.db.refresh(parcel)
 
         logger.info(
-            "Parcel %s status changed: %s -> %s",
+            "Parcel %s status changed: %s -> %s by user %s",
             parcel.id,
             old_status.value,
             new_status.value,
+            user.id,
         )
 
         return to_response(parcel)
+
 
     def get_history(
         self,

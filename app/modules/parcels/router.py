@@ -141,16 +141,20 @@ def assign_driver(
 @router.patch(
     "/{parcel_id}/status",
     response_model=ParcelResponse,
-    dependencies=manager_only,
 )
 def update_parcel_status(
     parcel_id: int,
     data: ParcelStatusUpdate,
+    user: User = Depends(
+        require_roles(
+                UserRole.GESTIONNAIRE,
+                UserRole.LIVREUR,
+            )
+        ),
     service: ParcelService = Depends(get_parcel_service),
 ) -> ParcelResponse:
 
-    return service.update_status(parcel_id, data)
-
+    return service.update_status(parcel_id, data, user)
 
 @router.get(
     "/{parcel_id}/history",
