@@ -33,6 +33,10 @@ from app.modules.drivers.repository import DriverRepository
 from app.modules.zones.repository import ZoneRepository
 from app.shared.pagination import PaginatedResponse
 
+from app.core.exceptions import ForbiddenError
+from app.modules.auth.enums import UserRole
+from app.modules.auth.model import User
+
 
 logger = logging.getLogger(__name__)
 
@@ -149,14 +153,15 @@ class ParcelService:
 
         return to_response(parcel)
 
-    def get_by_id(self, parcel_id: int) -> ParcelResponse:
+    def get_by_id(self, parcel_id: int,user: User) -> ParcelResponse:
 
         parcel = self._get_parcel(parcel_id)
-
+        self._ensure_access(parcel, user)
         return to_response(parcel)
 
     def get_all(
         self,
+        user: User,
         page: int,
         size: int,
         search: str | None = None,
@@ -169,6 +174,29 @@ class ParcelService:
         sender_id: int | None = None,
         recipient_id: int | None = None,
     ) -> PaginatedResponse[ParcelResponse]:
+
+        if user.role == UserRole.CLIENT_EXPEDITEUR:
+
+            if user.sender_id is None:
+                raise ForbiddenError("Sender profile required")
+
+            if sender_id is not None and sender_id != user.sender_id:
+                raise ForbiddenError("Cannot access another sender's parcels")
+
+            sender_id = user.sender_id
+
+        elif user.role == UserRole.LIVREUR:
+
+            if user.driver_id is None:
+                raise ForbiddenError("Driver profile required")
+
+            if driver_id is not None and driver_id != user.driver_id:
+                raise ForbiddenError("Cannot access another driver's parcels")
+
+            driver_id = user.driver_id
+
+        elif user.role != UserRole.GESTIONNAIRE:
+            raise ForbiddenError("Insufficient permissions")
 
         parcels, total = self.repository.get_all(
             offset=(page - 1) * size,
@@ -398,3 +426,28 @@ class ParcelService:
             ) from exc
 
         logger.info("Parcel deleted: %s", parcel_id)
+
+    def _ensure_access(
+        self,
+        parcel: Parcel,
+        user: User,
+    ) -> None:
+
+        if user.role == UserRole.GESTIONNAIRE:
+            return
+
+        if user.role == UserRole.CLIENT_EXPEDITEUR:
+            if (
+                user.sender_id is not None
+                and parcel.sender_id == user.sender_id
+            ):
+                return
+
+        if user.role == UserRole.LIVREUR:
+            if (
+                user.driver_id is not None
+                and parcel.driver_id == user.driver_id
+            ):
+                return
+
+        raise ForbiddenError("You cannot access this parcel")

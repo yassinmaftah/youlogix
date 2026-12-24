@@ -70,7 +70,6 @@ app.include_router(
 app.include_router(
     parcels_router,
     prefix="/api/v1",
-    dependencies=manager_only,
 )
 
 
